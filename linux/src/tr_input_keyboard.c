@@ -376,7 +376,8 @@ void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods)
 
     pthread_mutex_lock(&in->lock);
     tr_input_sync_events_locked(in, false, true);
-    if (in->vkbd && in->display) {
+    bool missing_output = in->target_output_name[0] && in->vptr_mgr_version >= 2u && !in->bound_to_output;
+    if (in->vkbd && in->display && !(down && missing_output)) {
         const uint32_t ts = tr_input_now_ms();
         const bool was_down = tr_input_key_bitset_get(in->pressed_keys, keycode) ||
                               (keycode == TR_KEY_LEFTCTRL && in->magnify_synth_ctrl);
@@ -436,4 +437,3 @@ void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods)
     }
     pthread_mutex_unlock(&in->lock);
 }
-

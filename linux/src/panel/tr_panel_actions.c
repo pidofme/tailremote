@@ -1,6 +1,7 @@
 #include "tr_panel_peer_actions.h"
 #include "host/tr_update.h"
 #include "util/tr_hypr.h"
+#include "util/tr_niri.h"
 enum {
     TR_CLIP_OP_NONE = 0,
     TR_CLIP_OP_SHARE_URL = 1,
@@ -177,7 +178,8 @@ void tr_panel_cleanup_pending_clips(tr_wl_panel_t *p) {
 }
 
 static void action_ai_fix(tr_wl_panel_t *p) {
-    const char *platform_label = p->theme.detected ? "Linux/Omarchy"
+    const char *platform_label = tr_niri_detect()  ? "Linux/Niri"
+                               : p->theme.detected ? "Linux/Omarchy"
                                : tr_hypr_detect()  ? "Linux/Hyprland"
                                                    : "Linux/Wayland";
     const char *ts_status = p->state.network_error[0] ? p->state.network_error
@@ -188,7 +190,7 @@ static void action_ai_fix(tr_wl_panel_t *p) {
              "Help me troubleshoot TailRemote on %s (host: %s). "
              "Status: Tailscale=%s; tailremote host=%s%s%s. "
              "Please help get Tailscale (tailscale up / serve), hardware video encoding "
-             "(NVENC / VA-API), and Hyprland screen capture working cleanly.",
+             "(NVENC / VA-API), and Wayland screen capture working cleanly.",
              platform_label,
              p->state.hostname[0] ? p->state.hostname : "linux-host",
              ts_status,

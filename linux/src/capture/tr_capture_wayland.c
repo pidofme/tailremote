@@ -410,7 +410,19 @@ static void registry_handle_global(void *data, struct wl_registry *reg,
 }
 
 static void registry_handle_global_remove(void *data, struct wl_registry *reg, uint32_t name) {
-    (void)data; (void)reg; (void)name;
+    (void)reg;
+    tr_capture_t *cap = data;
+    for (int i = 0; i < cap->output_count; ++i) {
+        wl_output_entry_t *entry = &cap->outputs[i];
+        if (entry->global_name != name || !entry->output) continue;
+        if (entry->output == cap->target_output) {
+            cap->target_output = NULL;
+            atomic_store(&cap->stop_req, true);
+        }
+        wl_output_destroy(entry->output);
+        entry->output = NULL;
+        break;
+    }
 }
 
 static const struct wl_registry_listener k_registry_listener = {
@@ -576,16 +588,22 @@ static struct wl_output *select_target_output(tr_capture_t *cap) {
 
     if (want[0] != '\0') {
         for (int i = 0; i < cap->output_count; i++) {
-            if (strcmp(cap->outputs[i].name, want) == 0) {
+            if (cap->outputs[i].output && strcmp(cap->outputs[i].name, want) == 0) {
                 cap->monitor_hz = cap->outputs[i].refresh_hz;
                 atomic_store(&cap->is_headless, is_headless_display_id(cap->outputs[i].name));
                 return cap->outputs[i].output;
             }
         }
+        /* Never substitute a different screen for an explicitly selected one. */
+        if (cap->display_id[0]) return NULL;
     }
-    cap->monitor_hz = cap->outputs[0].refresh_hz;
-    atomic_store(&cap->is_headless, is_headless_display_id(cap->outputs[0].name));
-    return cap->outputs[0].output;
+    for (int i = 0; i < cap->output_count; ++i) {
+        if (!cap->outputs[i].output) continue;
+        cap->monitor_hz = cap->outputs[i].refresh_hz;
+        atomic_store(&cap->is_headless, is_headless_display_id(cap->outputs[i].name));
+        return cap->outputs[i].output;
+    }
+    return NULL;
 }
 
 void tr_capture_close_wayland(tr_capture_t *cap) {
@@ -682,7 +700,8 @@ bool tr_capture_open_wayland(tr_capture_t *cap) {
 
     cap->target_output = select_target_output(cap);
     if (!cap->target_output) {
-        fprintf(stderr, "[capture] no Wayland outputs available\n");
+        fprintf(stderr, "[capture] Wayland output unavailable: %s\n",
+                cap->display_id[0] ? cap->display_id : "default");
         tr_capture_close_wayland(cap);
         return false;
     }

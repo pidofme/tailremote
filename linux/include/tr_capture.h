@@ -15,6 +15,8 @@ typedef struct {
     int32_t y;
     int32_t width;
     int32_t height;
+    int32_t logical_width;  /* Explicit compositor size, or 0 to derive from scale */
+    int32_t logical_height;
     int32_t refresh_hz;
     float scale;
     bool primary;
@@ -41,8 +43,11 @@ typedef void (*tr_frame_cb)(const tr_frame_t *frame, void *userdata);
 
 typedef struct tr_capture tr_capture_t;
 
-/* Enumerate Hyprland / Wayland outputs. Returns count written (<= max_out), or < 0 on error. */
+/* Enumerate active outputs. Returns count written (<= max_out), or < 0 on error. */
 int tr_capture_list_displays(tr_display_t *out, int max_out);
+bool tr_capture_has_display(const char *display_id);
+
+bool tr_capture_supports_headless(void);
 
 /* Create or resize a headless Hyprland output (e.g. "TAILREMOTE"). Returns 0 on success.
  * If out_created is non-NULL, sets *out_created to true when this call created the output. */
@@ -57,6 +62,7 @@ tr_capture_t *tr_capture_create(const char *display_id, int target_fps,
                                 tr_frame_cb on_frame, void *userdata);
 
 int tr_capture_start(tr_capture_t *cap);
+bool tr_capture_is_active(const tr_capture_t *cap);
 void tr_capture_stop(tr_capture_t *cap);
 void tr_capture_set_show_cursor(tr_capture_t *cap, bool show);
 void tr_capture_disable_dmabuf(tr_capture_t *cap);

@@ -198,6 +198,8 @@ static void write_mock_hyprctl(const char *bin_dir, const char *log_path, const 
 }
 
 static void test_ensure_headless_with_mock_hyprctl(void) {
+    CHECK(setenv("XDG_CURRENT_DESKTOP", "Hyprland", 1) == 0);
+    CHECK(unsetenv("NIRI_SOCKET") == 0);
     char tmpdir[] = "/tmp/tr_vdisp_test_XXXXXX";
     CHECK(mkdtemp(tmpdir) != NULL);
 

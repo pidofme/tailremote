@@ -1,7 +1,7 @@
 pkgname=tailremote
 pkgver=2.0.0
 pkgrel=1
-pkgdesc="Pure-C11 remote desktop host for Hyprland, Omarchy & Wayland over Tailscale"
+pkgdesc="Pure-C11 remote desktop host for Hyprland, Omarchy and Niri on Wayland over Tailscale"
 arch=('x86_64' 'aarch64')
 url="https://github.com/LewisOrton/tailremote"
 license=('AGPL-3.0-only')
@@ -9,6 +9,7 @@ depends=('wayland' 'libpipewire' 'wl-clipboard' 'curl' 'openssl')
 makedepends=('cmake' 'ninja' 'gcc' 'pkgconf' 'wayland-protocols' 'python' 'nodejs')
 optdepends=(
     'hyprland: Wayland desktop capture and input integration'
+    'niri: Wayland desktop capture and input with per-output selection'
     'libnotify: desktop notifications via notify-send'
     'waybar: Omarchy status bar module'
     'tailscale: Tailnet HTTPS access'
@@ -45,7 +46,7 @@ package() {
     install -Dm644 "${root}/linux/packaging/tailremote.desktop" \
         "${pkgdir}/usr/share/applications/tailremote.desktop"
     install -dm755 "${pkgdir}/usr/share/tailremote/web"
-    cp -a "${root}/web/." "${pkgdir}/usr/share/tailremote/web/"
+    cp -a --no-preserve=ownership "${root}/web/." "${pkgdir}/usr/share/tailremote/web/"
     python3 "${root}/scripts/minify-web.py" "${pkgdir}/usr/share/tailremote/web"
     install -dm755 "${pkgdir}/usr/share/icons/hicolor/scalable/apps"
     ln -s /usr/share/tailremote/web/icon.svg \

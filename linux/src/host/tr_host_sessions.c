@@ -298,6 +298,12 @@ void tr_host_handle_session_routes(tr_host_t *host, tailhttp_conn_t *conn,
             tailhttp_send_error(conn, 400, "Missing displayId", NULL, false);
             return;
         }
+        /* Validate before tearing down a working stream, outside the host lock. */
+        if (!tr_capture_has_display(disp_id)) {
+            tr_json_free(body);
+            tailhttp_send_error(conn, 404, "Display unavailable", NULL, false);
+            return;
+        }
         pthread_mutex_lock(&host->mu);
         tr_session_t *s = find_session_locked(host, sid, owner);
         if (!s) {
@@ -447,6 +453,10 @@ static void apply_virtual_display_request(tr_host_t *host, tailhttp_conn_t *conn
 }
 
 void tr_host_handle_displays(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp_req_t *req) {
+    if (!tr_capture_supports_headless() && strcmp(req->method, "GET") != 0) {
+        tailhttp_send_error(conn, 422, "Virtual displays require Hyprland.", NULL, false);
+        return;
+    }
     if (strcmp(req->method, "POST") == 0 && strcmp(req->path, "/api/displays") == 0) {
         tr_jv_t *body = tr_json_parse(req->body ? req->body : "", req->body_len);
         int w = (int)tr_jv_i64(tr_jv_get(body, "width"), 1920);

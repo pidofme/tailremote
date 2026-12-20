@@ -1,6 +1,7 @@
 #include "tr_input_hypr.h"
 #include "tr_json.h"
 #include "util/tr_hypr.h"
+#include "util/tr_niri.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -57,6 +58,7 @@ static bool resolve_hypr_dir(tr_input_hypr_t *h) {
         return h->hypr_dir[0] != '\0';
     }
     h->probed_dir = true;
+    if (tr_niri_detect()) return false;
     return tr_hypr_resolve_dir(h->hypr_dir, sizeof(h->hypr_dir), true);
 }
 

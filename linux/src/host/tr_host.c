@@ -240,7 +240,11 @@ void tr_host_reap_stale_sessions(tr_host_t *host) {
     pthread_mutex_lock(&host->mu);
     for (int i = 0; i < TR_MAX_SESSIONS; ++i) {
         tr_session_t *s = host->sessions[i];
-        if (!s || atomic_load(&s->connected)) continue;
+        if (!s) continue;
+        pthread_mutex_lock(&s->media_mu);
+        bool capture_lost = !s->cap || !tr_capture_is_active(s->cap);
+        pthread_mutex_unlock(&s->media_mu);
+        if (!capture_lost && atomic_load(&s->connected)) continue;
         uint64_t disc = atomic_load(&s->disconnected_ms);
         bool expired = false;
         if (disc > 0) {
@@ -248,7 +252,7 @@ void tr_host_reap_stale_sessions(tr_host_t *host) {
         } else {
             expired = (now >= s->created_ms && (now - s->created_ms) >= TR_SESSION_CONNECT_TIMEOUT_MS);
         }
-        if (expired) {
+        if (capture_lost || expired) {
             host->sessions[i] = NULL;
             atomic_store(&s->tearing_down, true);
             atomic_store(&s->connected, false);

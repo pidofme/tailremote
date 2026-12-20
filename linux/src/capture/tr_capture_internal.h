@@ -148,6 +148,8 @@ static inline bool is_headless_display_id(const char *display_id) {
 }
 
 void tr_capture_wake_dpms(void);
+int tr_niri_list_displays(tr_display_t *out, int max_out);
+void tr_niri_wake_dpms(void);
 void tr_capture_sync_cursor_hide(tr_capture_t *cap);
 void tr_capture_release_cursor_hide(tr_capture_t *cap);
 

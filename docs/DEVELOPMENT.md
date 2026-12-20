@@ -25,15 +25,33 @@ Requires CMake 3.24+ and Visual Studio 2022 Build Tools. See [windows/README.md]
 .\windows\build.ps1 -Architecture x64
 ```
 
-### Omarchy / Arch Linux
-Requires CMake, Ninja, GCC, `wayland`, `wayland-protocols`, `libpipewire`, `wl-clipboard`, and `curl`:
+### Arch Linux and CachyOS
+
+Build the native Wayland host from the repository root. The Linux build uses system OpenSSL.
 
 ```sh
-./tailrtc/scripts/build_mbedtls_min.sh
+sudo pacman -S --needed base-devel cmake ninja pkgconf wayland wayland-protocols libpipewire wl-clipboard curl openssl
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
 ctest --test-dir linux/build --output-on-failure
 ```
+
+#### Niri on Wayland
+
+Run the host in a logged-in Niri session. Niri 26.04 provides `wl_output` v4, `zwlr_screencopy_manager_v1`, `zwlr_virtual_pointer_manager_v1` v2 and `zwp_virtual_keyboard_manager_v1`. The host also needs a working VA-API or NVENC encoder. On AMD, check that `mesa` and `libva` are installed and the user can access the render node.
+
+```sh
+niri msg -j outputs
+./linux/build/tailremote up --web-dir ./web
+# In a second terminal
+./linux/build/tailremote status
+```
+
+For a packaged install, `systemctl --user enable --now tailremote-host.service` starts the host with `niri.service` or the Hyprland session. If upgrading an already enabled unit, run `systemctl --user reenable tailremote-host.service` and restart it to update the startup links. If no displays appear, check `WAYLAND_DISPLAY`, `NIRI_SOCKET` and `XDG_CURRENT_DESKTOP` in the host environment. A manually launched compositor can start `tailremote up` directly.
+
+The viewer initially selects the focused output. Switch between active connectors in the display menu. The host uses the current mode for pixels and refresh rate, preserves Niri’s logical dimensions for fractional scaling, and binds the pointer to the selected `wl_output`. Disconnecting that output ends its capture. Select another output to reconnect.
+
+Niri supports existing screens. Creating virtual displays, changing modes and identifying individual drop targets require Hyprland. Files dropped onto the Niri desktop go to Downloads. Clipboard and explicit file transfers use the existing Wayland paths.
 
 ### Slim WebRTC Source Build (macOS Benchmark / Receiver Harness Only)
 Production macOS, Windows, and Linux builds use the in-tree C `tailrtc/` engine. If you want to run the macOS head-to-head `MediaTransport` benchmark against libwebrtc M158 as a reference receiver:

@@ -123,11 +123,10 @@ static void rebind_virtual_pointer_locked(struct tr_input *in) {
 
     tr_input_output_t *target =
         (in->vptr_mgr_version >= 2u) ? find_target_output_locked(in) : NULL;
-    const bool want_pinned = (target != NULL);
-    const uint32_t want_global = target ? target->global_name : 0u;
+    const bool require_output = in->vptr_mgr_version >= 2u && in->target_output_name[0];
 
-    if (in->vptr && in->bound_to_output == want_pinned &&
-        (!want_pinned || in->bound_output_global == want_global)) {
+    if (in->vptr && in->bound_to_output == require_output &&
+        (!require_output || (target && in->bound_output_global == target->global_name))) {
         return;
     }
 
@@ -139,14 +138,15 @@ static void rebind_virtual_pointer_locked(struct tr_input *in) {
         in->bound_output_global = 0u;
     }
 
-    if (want_pinned) {
+    if (target) {
         in->vptr = zwlr_virtual_pointer_manager_v1_create_virtual_pointer_with_output(
             in->vptr_mgr, in->seat, target->output);
         if (in->vptr) {
             in->bound_to_output = true;
             in->bound_output_global = target->global_name;
         }
-    } else {
+    } else if (!require_output) {
+        /* A missing named output must never become a desktop-wide pointer. */
         in->vptr = zwlr_virtual_pointer_manager_v1_create_virtual_pointer(
             in->vptr_mgr, in->seat);
         in->bound_to_output = false;
@@ -545,20 +545,21 @@ void tr_input_destroy(tr_input_t *in) {
     free(in);
 }
 
+/* The upper edge of an output is exclusive. At exactly 1.0 Niri can put the
+ * pointer on the adjacent monitor. Keep both edges inside, even if flipped. */
+static uint32_t pointer_coord(double norm) {
+    if (!isfinite(norm) || norm <= 1.0 / 65535.0) return 1;
+    if (norm >= 65534.0 / 65535.0) return 65534;
+    return (uint32_t)(norm * 65535.0 + 0.5);
+}
+
 void tr_input_mouse_move(tr_input_t *in, double norm_x, double norm_y) {
     if (!in) {
         return;
     }
 
-    if (!isfinite(norm_x)) norm_x = 0.0;
-    if (!isfinite(norm_y)) norm_y = 0.0;
-    if (norm_x < 0.0) norm_x = 0.0;
-    if (norm_x > 1.0) norm_x = 1.0;
-    if (norm_y < 0.0) norm_y = 0.0;
-    if (norm_y > 1.0) norm_y = 1.0;
-
-    const uint32_t x = (uint32_t)(norm_x * 65535.0 + 0.5);
-    const uint32_t y = (uint32_t)(norm_y * 65535.0 + 0.5);
+    const uint32_t x = pointer_coord(norm_x);
+    const uint32_t y = pointer_coord(norm_y);
 
     pthread_mutex_lock(&in->lock);
     tr_input_sync_events_locked(in, false, false);
@@ -652,14 +653,10 @@ void tr_input_magnify(tr_input_t *in, tr_magnify_phase_t phase,
             need_flush = true;
         }
         in->magnify_active = false;
-    } else if (phase == TR_MAGNIFY_BEGIN || phase == TR_MAGNIFY_CHANGE) {
-        if (has_pos && isfinite(norm_x) && isfinite(norm_y) && in->vptr && in->display) {
-            if (norm_x < 0.0) norm_x = 0.0;
-            if (norm_x > 1.0) norm_x = 1.0;
-            if (norm_y < 0.0) norm_y = 0.0;
-            if (norm_y > 1.0) norm_y = 1.0;
-            const uint32_t x = (uint32_t)(norm_x * 65535.0 + 0.5);
-            const uint32_t y = (uint32_t)(norm_y * 65535.0 + 0.5);
+    } else if (in->vptr && (phase == TR_MAGNIFY_BEGIN || phase == TR_MAGNIFY_CHANGE)) {
+        if (has_pos && isfinite(norm_x) && isfinite(norm_y) && in->display) {
+            const uint32_t x = pointer_coord(norm_x);
+            const uint32_t y = pointer_coord(norm_y);
             zwlr_virtual_pointer_v1_motion_absolute(
                 in->vptr, tr_input_now_ms(), x, y, 65535u, 65535u);
             zwlr_virtual_pointer_v1_frame(in->vptr);

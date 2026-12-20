@@ -1,5 +1,6 @@
 #include "tr_drop_target_internal.h"
 #include "util/tr_hypr.h"
+#include "util/tr_niri.h"
 
 enum {
     TR_HYPR_TIMEOUT_MS = 1000,
@@ -7,6 +8,7 @@ enum {
 };
 
 static tr_jv_t *run_hyprctl_json(const char *subcmd) {
+    if (tr_niri_detect()) return NULL;
     return tr_hypr_ctl_json(subcmd, TR_HYPR_TIMEOUT_MS, TR_HYPR_MAX_JSON);
 }
 
@@ -173,6 +175,8 @@ int tr_drop_target_probe(double norm_x, double norm_y, const char *display_id,
     }
     memset(out, 0, sizeof(*out));
     out->kind = TR_DROP_KIND_DEFAULT;
+    /* Niri does not expose Hyprland window hit testing. Keep drops in Downloads. */
+    if (tr_niri_detect()) return 0;
 
     if (!isfinite(norm_x)) norm_x = 0.0;
     if (!isfinite(norm_y)) norm_y = 0.0;

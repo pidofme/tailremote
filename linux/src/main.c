@@ -7,6 +7,7 @@
 #include "tr_settings.h"
 #include "tr_tailscale.h"
 #include "util/tr_hypr.h"
+#include "util/tr_niri.h"
 
 #include <arpa/inet.h>
 #include <dlfcn.h>
@@ -61,12 +62,12 @@ static void resolve_default_web_dir(char *out, size_t cap) {
 
 static void print_help(void) {
     printf(
-        "TailRemote %s (Linux / Omarchy native host)\n\n"
+        "TailRemote %s (Linux / Wayland native host for Hyprland and Niri)\n\n"
         "Usage:\n"
         "  tailremote                  Open the native Wayland Hub UI (or 'up' when headless)\n"
-        "  tailremote panel [options]  Open the native Wayland / Omarchy Hub UI\n"
+        "  tailremote panel [options]  Open the native Wayland Hub UI\n"
         "  tailremote up [options]     Start the TailRemote host server\n"
-        "  tailremote status           Show Tailscale, display, encoder, and Omarchy status\n"
+        "  tailremote status           Show Tailscale, display, encoder, and desktop status\n"
         "  tailremote --version, -v    Print version\n"
         "  tailremote --help, -h       Show this help\n\n"
         "Options for 'panel':\n"
@@ -256,11 +257,13 @@ static void print_local_diagnostics(void) {
     const char *desktop = getenv("XDG_CURRENT_DESKTOP");
     const char *wl_dpy = getenv("WAYLAND_DISPLAY");
     const char *hypr_sig = getenv("HYPRLAND_INSTANCE_SIGNATURE");
-    printf("Env:        %s/%s, WAYLAND_DISPLAY=%s, hyprland=%s\n",
+    const char *niri_socket = getenv("NIRI_SOCKET");
+    printf("Env:        %s/%s, WAYLAND_DISPLAY=%s, hyprland=%s, niri=%s\n",
            (sess_type && sess_type[0]) ? sess_type : "unset",
            (desktop && desktop[0]) ? desktop : "unset",
            (wl_dpy && wl_dpy[0]) ? wl_dpy : "unset",
-           (hypr_sig && hypr_sig[0]) ? "yes" : "no");
+           (hypr_sig && hypr_sig[0]) ? "yes" : "no",
+           (niri_socket && niri_socket[0]) ? "yes" : "no");
 
     const char *render_state = "none";
     struct stat st;
@@ -301,6 +304,9 @@ static void append_meta(char *buf, size_t cap, size_t *len, const char *part) {
 }
 
 static const char *detect_platform_tag(const tr_jv_t *status_root) {
+    if (tr_niri_detect() || strcmp(tr_jv_str(tr_jv_get(status_root, "compositor"), ""), "niri") == 0) {
+        return "linux/niri";
+    }
     if (status_root != NULL) {
         if (tr_jv_is_obj(tr_jv_get(status_root, "omarchy"))) {
             return "linux/omarchy";
@@ -397,6 +403,9 @@ static int cmd_status(int argc, char **argv) {
         }
     } else {
         printf("Displays:   none\n");
+        if (strcmp(detect_platform_tag(root), "linux/niri") == 0) {
+            printf("            Check niri msg -j outputs, WAYLAND_DISPLAY and NIRI_SOCKET in the host session.\n");
+        }
     }
 
     const tr_jv_t *sessions = tr_jv_get(root, "sessions");

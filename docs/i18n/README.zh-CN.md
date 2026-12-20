@@ -57,6 +57,7 @@
 | **macOS** | macOS 13.0+ (Apple Silicon) | [TailRemote-arm64.dmg](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.dmg) (0.54 MB) · [R2 镜像](https://dl.tailremote.com/releases/latest/TailRemote-arm64.dmg) |
 | **Windows** | Windows 10 / 11 (x64) | [TailRemote-windows-x64-setup.exe](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64-setup.exe) (0.52 MB) · [便携版 .zip](https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-windows-x64.zip) · [R2 镜像](https://dl.tailremote.com/releases/latest/TailRemote-windows-x64-setup.exe) |
 | **Omarchy** | Arch Linux · Hyprland (x86_64) | [Arch `.pkg.tar.zst`](https://github.com/LewisOrton/tailremote/releases/latest) (272 KB) · `pacman -U tailremote-*.pkg.tar.zst` |
+| **Niri** | Arch Linux / CachyOS · Wayland | [从本分支构建](../DEVELOPMENT.md#niri-on-wayland)，支持多屏切换和分数缩放 |
 
 1. **安装被控端**：macOS 将 **TailRemote.app** 拖入 `/Applications` 并授予**屏幕录制**与**辅助功能**权限；Windows 运行单文件安装程序（详见 [windows/README.md](../../windows/README.md)）；Omarchy（Arch Linux · Hyprland）使用 `sudo pacman -U tailremote-*.pkg.tar.zst` 安装 `.pkg.tar.zst` 包，并运行 `systemctl --user enable --now tailremote-host.service` 启用用户服务。
 2. **开启 HTTPS 证书**：在 [Tailscale 控制台](https://login.tailscale.com/admin/dns) 开启 HTTPS 证书；或切换为**局域网 / VPN** 模式，兼容本地局域网、Headscale、NetBird、ZeroTier 或自建 WireGuard。
@@ -78,7 +79,7 @@
 | **远程解锁（锁屏 / UAC）** | **支持**（原生守护服务） | **支持** | **支持** | 受限 | **支持** |
 | **Agent 友好 CLI + `SKILL.md`** | **支持** | 不支持 | 不支持 | 不支持 | 不支持 |
 | **零门槛远程协助普通用户** | 不支持（需 Tailscale 或局域网/VPN） | **支持** | **支持** | 需账号 | 不支持（局域网 / VPN） |
-| **Linux 被控端** | **支持**（Omarchy · Arch / Hyprland） | **支持** | **支持** | 仅客户端 | **支持** |
+| **Linux 被控端** | **支持**（Arch / Hyprland 或 Niri） | **支持** | **支持** | 仅客户端 | **支持** |
 | **HDR / 4:4:4 / 手柄串流** | 不支持（专注 4:2:0 SDR 桌面） | 不支持 | 不支持 | **支持**（4:4:4 付费） | **支持** |
 
 <br />
@@ -133,11 +134,16 @@ open ~/Applications/TailRemote.app
 # Windows (CMake 3.24+ / Visual Studio 2022 Build Tools)
 .\windows\build.ps1 -Architecture x64
 
-# Omarchy / Arch Linux (CMake + Ninja + Wayland + PipeWire)
-./tailrtc/scripts/build_mbedtls_min.sh
+# Arch Linux / CachyOS（Hyprland 或 Niri、Wayland、PipeWire、OpenSSL）
 cmake -S linux -B linux/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build linux/build
+ctest --test-dir linux/build --output-on-failure
+./linux/build/tailremote up --web-dir ./web
 ```
+
+在 Niri 图形会话内启动被控端，另开终端运行 `./linux/build/tailremote status`。默认选择当前聚焦的显示器，可以在浏览器中按接口名切屏。各屏独立使用自己的逻辑尺寸、物理分辨率和刷新率。主机需要 Niri 提供屏幕采集和虚拟键鼠协议，以及可用的 VA-API 或 NVENC 硬件编码器。
+
+Niri 下拖到远程桌面的文件保存到“下载”目录。创建虚拟屏、改变显示模式和按窗口识别拖放目标仍需 Hyprland。
 
 Apple 公证（`macos/release.sh`）、基准测试与端到端测试指南见 **[docs/DEVELOPMENT.md](../DEVELOPMENT.md)**。
 
@@ -147,7 +153,7 @@ Apple 公证（`macos/release.sh`）、基准测试与端到端测试指南见 *
 
 ## 理念与路线
 
-下一步将在 Omarchy / Hyprland 之外扩展对更多 Linux 桌面环境的支持。
+原生 Linux 被控端支持 Hyprland 和 Niri，后续将扩展到更多桌面环境。
 
 TailRemote 是一个**独立维护的开源项目**（开放源码，不接受外部贡献），代码库由作者严格把控与维护，因此不需要也不接受外部 Pull Request 以及代码补丁或实现建议（外部 PR 会自动关闭）。真正有帮助的参与方式是提交 [Issue](https://github.com/LewisOrton/tailremote/issues)，提供清晰的 Bug 报告与复现步骤、测试用例、真实环境诊断信息（如 `tailremote status`）或功能与设计方向建议。
 

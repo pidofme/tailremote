@@ -115,6 +115,7 @@ set(TR_LINUX_SOURCES
   src/host/tr_update.c
   src/capture/tr_capture_hypr.c
   src/capture/tr_capture_displays.c
+  src/capture/tr_capture_niri.c
   src/capture/tr_capture_wayland.c
   src/encoder/tr_encoder_nvenc.c
   src/encoder/tr_encoder_nvenc_probe.c
@@ -243,9 +244,23 @@ if(BUILD_TESTING)
   target_compile_options(test_proc PRIVATE -Wall -Wextra -Werror)
   add_test(NAME test_proc COMMAND test_proc)
 
+  add_executable(test_niri_displays
+    tests/test_niri_displays.c
+    src/capture/tr_capture_displays.c
+    src/capture/tr_capture_niri.c
+    src/util/tr_hypr.c
+    src/tr_json.c
+  )
+  target_include_directories(test_niri_displays PRIVATE include src)
+  target_compile_definitions(test_niri_displays PRIVATE _GNU_SOURCE)
+  target_compile_options(test_niri_displays PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(test_niri_displays PRIVATE pthread m)
+  add_test(NAME test_niri_displays COMMAND test_niri_displays)
+
   add_executable(test_vdisp_lifecycle
     tests/test_vdisp_lifecycle.c
     src/capture/tr_capture_displays.c
+    src/capture/tr_capture_niri.c
     src/util/tr_hypr.c
     src/tr_json.c
     src/tr_proc.c

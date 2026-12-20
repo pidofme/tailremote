@@ -437,6 +437,10 @@ int tr_capture_start(tr_capture_t *cap) {
     return 0;
 }
 
+bool tr_capture_is_active(const tr_capture_t *cap) {
+    return cap && atomic_load(&cap->active) && !atomic_load(&cap->stop_req);
+}
+
 void tr_capture_stop(tr_capture_t *cap) {
     if (!cap || !cap->started) {
         return;
