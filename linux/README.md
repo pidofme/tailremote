@@ -32,13 +32,14 @@ These environments are actively tested on real x86_64 and ARM64 (`.deb`) setups 
 
 <sub>¹ GNOME virtual displays use `xdg-desktop-portal` with live Match Screen resize; requires a one-time local approval (remembered automatically) and an active unlocked session.</sub><br />
 <sub>² KDE virtual displays require Plasma 6.5+ (live Match Screen resize requires Plasma 6.8+) and a one-time local approval (remembered automatically).</sub><br />
-<sub>System audio uses PipeWire across all supported sessions. Display wake (DPMS) works on Hyprland and Sway; sleep inhibit works everywhere.</sub>
+<sub>System audio uses PipeWire across all supported sessions. Display wake (DPMS) works on Hyprland, Sway and Niri. Sleep inhibit works everywhere.</sub>
 
 ### Best-Effort
 
 May work via standard Wayland protocols, without per-compositor guarantees:
 
-- Other Wayland compositors implementing `xdg-desktop-portal` (`ScreenCast` + `RemoteDesktop`) + PipeWire, or standard `wlroots` screencopy / virtual-pointer / virtual-keyboard protocols (e.g. Niri, River, COSMIC).
+- **Niri** uses standard Wayland capture and input. Screens are ordered by their position. With `NIRI_SOCKET` and `niri` in `PATH`, the host uses the focused screen as primary, reads exact fractional dimensions and wakes monitors on connection. If IPC is unavailable, Wayland enumeration still works. Niri virtual displays and mode changes are unavailable.
+- Other Wayland compositors implementing `xdg-desktop-portal` (`ScreenCast` + `RemoteDesktop`) + PipeWire, or standard `wlroots` screencopy / virtual-pointer / virtual-keyboard protocols (e.g. River, COSMIC).
 - Other Linux distributions (e.g. Fedora, NixOS, openSUSE) built from source with CMake + Ninja.
 
 ### Not Supported

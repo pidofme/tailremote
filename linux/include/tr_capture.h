@@ -19,6 +19,7 @@ typedef struct {
     float scale;
     bool primary;
     bool headless;
+    int32_t logical_width, logical_height; /* Optional exact compositor dimensions. */
 } tr_display_t;
 
 #define TR_FRAME_MAX_PLANES 4

@@ -1,6 +1,7 @@
 #include "tr_host_internal.h"
 #include "capture/tr_portal_session.h"
 #include "tr_settings.h"
+#include "util/tr_niri.h"
 #include "wol/tr_wol.h"
 
 #include <fcntl.h>
@@ -17,8 +18,8 @@ void tr_host_write_display_json(tr_jb_t *jb, const tr_display_t *d) {
     tr_jb_kv_str(jb, "id", d->id);
     tr_jb_kv_str(jb, "name", d->name[0] ? d->name : d->id);
     float scale = (d->scale > 0.1f) ? d->scale : 1.0f;
-    int32_t logical_w = (int32_t)lroundf((float)d->width / scale);
-    int32_t logical_h = (int32_t)lroundf((float)d->height / scale);
+    int32_t logical_w = d->logical_width > 0 ? d->logical_width : (int32_t)lroundf((float)d->width / scale);
+    int32_t logical_h = d->logical_height > 0 ? d->logical_height : (int32_t)lroundf((float)d->height / scale);
     tr_jb_kv_int(jb, "width", logical_w > 0 ? logical_w : d->width);
     tr_jb_kv_int(jb, "height", logical_h > 0 ? logical_h : d->height);
     tr_jb_kv_int(jb, "pixelWidth", d->width);
@@ -72,6 +73,7 @@ static char *build_status_json(tr_host_t *host, const tailhttp_req_t *req, bool 
     pthread_mutex_lock(&host->mu);
     tr_jb_kv_str(&jb, "name", host->hostname);
     tr_jb_kv_str(&jb, "platform", "linux");
+    if (tr_niri_detect()) tr_jb_kv_str(&jb, "compositor", "niri");
     tr_jb_kv_str(&jb, "deviceType", host->device_type ? host->device_type : "desktop");
     tr_jb_kv_str(&jb, "language", "en");
     tr_jb_kv_str(&jb, "url", host->url);

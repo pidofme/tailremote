@@ -144,6 +144,7 @@ set(TR_LINUX_SOURCES
   src/host/tr_update.c
   src/capture/tr_capture_hypr.c
   src/capture/tr_capture_displays.c
+  src/capture/tr_capture_niri.c
   src/capture/tr_capture_sway.c
   src/capture/tr_capture_wayland.c
   src/capture/tr_capture_wayland_dmabuf.c
@@ -523,6 +524,13 @@ if(BUILD_TESTING)
   )
   target_link_libraries(test_sway_displays PRIVATE pthread)
   add_test(NAME test_sway_displays COMMAND test_sway_displays)
+
+  add_executable(test_niri_displays tests/test_niri_displays.c src/capture/tr_capture_niri.c src/tr_json.c)
+  target_include_directories(test_niri_displays PRIVATE include src)
+  target_compile_definitions(test_niri_displays PRIVATE _GNU_SOURCE)
+  target_compile_options(test_niri_displays PRIVATE -Wall -Wextra -Werror)
+  target_link_libraries(test_niri_displays PRIVATE m)
+  add_test(NAME test_niri_displays COMMAND test_niri_displays)
 
   add_executable(test_peers_auth
     tests/test_peers_auth.c

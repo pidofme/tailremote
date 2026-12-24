@@ -5,6 +5,7 @@
 #include "tr_capture_internal.h"
 #include "tr_json.h"
 #include "util/tr_hypr.h"
+#include "util/tr_niri.h"
 #include "xdg-output-unstable-v1-client-protocol.h"
 
 #include <math.h>
@@ -397,6 +398,7 @@ int tr_capture_list_displays(tr_display_t *out, int max_out) {
         }
     }
     int n = list_displays_wayland(out, max_out);
+    tr_niri_enrich_displays(out, n);
     if (n >= 0 && n < max_out && tr_capture_detect_backend() == TR_CAPTURE_BACKEND_PORTAL) {
         int32_t vw = 0, vh = 0, vfps = 60;
         float vscale = 1.0f;
@@ -555,6 +557,8 @@ void tr_capture_wake_dpms(void) {
     if (!has_hyprland_sig()) {
         if (tr_capture_has_sway_sock()) {
             tr_capture_sway_wake_dpms();
+        } else if (tr_niri_detect()) {
+            tr_niri_wake_dpms();
         }
         return;
     }
