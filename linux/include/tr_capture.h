@@ -66,6 +66,7 @@ bool tr_capture_supports_virtual_display(void);
 
 /* Enumerate Hyprland / Sway / Wayland outputs. Returns count written (<= max_out), or < 0 on error. */
 int tr_capture_list_displays(tr_display_t *out, int max_out);
+bool tr_capture_has_display(const char *display_id);
 
 /* Create or resize a headless compositor output (Hyprland "TAILREMOTE" or Sway "HEADLESS-*").
  * Returns 0 on success. If out_created is non-NULL, sets *out_created when newly created. */
@@ -80,6 +81,7 @@ tr_capture_t *tr_capture_create(const char *display_id, int target_fps,
                                 tr_frame_cb on_frame, void *userdata);
 
 int tr_capture_start(tr_capture_t *cap);
+bool tr_capture_is_active(const tr_capture_t *cap);
 void tr_capture_stop(tr_capture_t *cap);
 void tr_capture_set_show_cursor(tr_capture_t *cap, bool show);
 void tr_capture_set_fps(tr_capture_t *cap, int fps);

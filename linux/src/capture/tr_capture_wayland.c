@@ -361,7 +361,11 @@ static void registry_handle_global_remove(void *data, struct wl_registry *reg, u
             cap->frame_done = false;
             cap->frame_failed = false;
             cap->use_damage_next = false;
-            try_rebind_target_output(cap);
+            if (cap->display_id[0]) {
+                atomic_store(&cap->stop_req, true);
+            } else {
+                try_rebind_target_output(cap);
+            }
         }
         break;
     }
@@ -523,7 +527,7 @@ static struct wl_output *select_target_output(tr_capture_t *cap) {
     }
 
     tr_display_t list[TR_MAX_OUTPUTS];
-    int n = tr_capture_list_displays(list, TR_MAX_OUTPUTS);
+    int n = cap->display_id[0] ? 0 : tr_capture_list_displays(list, TR_MAX_OUTPUTS);
     for (int i = 0; i < n; i++) {
         if (list[i].primary) {
             snprintf(primary, sizeof(primary), "%s", list[i].id);
@@ -554,7 +558,8 @@ static struct wl_output *select_target_output(tr_capture_t *cap) {
         }
     }
 
-    if (!chosen) {
+    /* Only an untargeted capture may fall back to another screen. */
+    if (!chosen && !cap->display_id[0]) {
         chosen = primary_entry ? primary_entry : first_entry;
     }
     if (!chosen) {
@@ -570,7 +575,8 @@ static struct wl_output *select_target_output(tr_capture_t *cap) {
 }
 
 static void try_rebind_target_output(tr_capture_t *cap) {
-    if (!cap || !cap->wayland_initialized || cap->target_output != NULL || cap->output_count <= 0) {
+    if (!cap || !cap->wayland_initialized || cap->target_output || cap->output_count <= 0 ||
+        atomic_load(&cap->stop_req)) {
         return;
     }
     cap->target_output = select_target_output(cap);
@@ -726,7 +732,8 @@ bool tr_capture_open_wayland(tr_capture_t *cap) {
 
     cap->target_output = select_target_output(cap);
     if (!cap->target_output) {
-        fprintf(stderr, "[capture] no Wayland outputs available\n");
+        fprintf(stderr, "[capture] unavailable Wayland output: %s\n",
+                cap->display_id[0] ? cap->display_id : "default");
         tr_capture_close_wayland(cap);
         return false;
     }

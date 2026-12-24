@@ -214,6 +214,20 @@ int main(void) {
     CHECK(g_rec.text_calls == 1);
     CHECK(strcmp(g_rec.text_buf, utf8) == 0);
 
+    /* An unavailable session input must not fall back to the host pointer. */
+    reset_rec();
+    tr_host_t host = { .input = s.input };
+    s.host = &host;
+    s.input = NULL;
+    tr_host_media_on_datachannel_message(&s, text_frame, 3u + ulen);
+    CHECK(g_rec.text_calls == 0);
+    s.input = host.input;
+    s.host = NULL;
+    atomic_store(&s.tearing_down, true);
+    tr_host_media_on_datachannel_message(&s, text_frame, 3u + ulen);
+    CHECK(g_rec.text_calls == 0);
+    atomic_store(&s.tearing_down, false);
+
     reset_rec();
     uint8_t big_frame[3 + 600];
     big_frame[0] = 0x07u;

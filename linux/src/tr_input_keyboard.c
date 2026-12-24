@@ -364,6 +364,10 @@ bool tr_input_set_magnify_ctrl_locked(struct tr_input *in, bool active) {
     return true;
 }
 
+static bool missing_output(const tr_input_t *in) {
+    return in->vptr_mgr_version >= 2u && in->target_output_name[0] && !in->bound_to_output;
+}
+
 void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods) {
     if (!in || !dom_code) {
         return;
@@ -376,7 +380,7 @@ void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods)
 
     pthread_mutex_lock(&in->lock);
     tr_input_sync_events_locked(in, false, true);
-    if (in->vkbd && in->display) {
+    if (in->vkbd && in->display && (!down || !missing_output(in))) {
         const uint32_t ts = tr_input_now_ms();
         const bool was_down = tr_input_key_bitset_get(in->pressed_keys, keycode) ||
                               (keycode == TR_KEY_LEFTCTRL && in->magnify_synth_ctrl);
@@ -446,7 +450,7 @@ void tr_input_text(tr_input_t *in, const char *utf8_text) {
 
     pthread_mutex_lock(&in->lock);
     tr_input_sync_events_locked(in, false, true);
-    if (in->vkbd && in->display) {
+    if (in->vkbd && in->display && !missing_output(in)) {
         const uint32_t saved_locked = in->mods_locked;
         const uint32_t saved_group = in->active_group;
         const char *p = utf8_text;
@@ -510,4 +514,3 @@ void tr_input_text(tr_input_t *in, const char *utf8_text) {
     }
     pthread_mutex_unlock(&in->lock);
 }
-

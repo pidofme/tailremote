@@ -437,6 +437,10 @@ tr_capture_t *tr_capture_create(const char *display_id, int target_fps,
     return cap;
 }
 
+bool tr_capture_is_active(const tr_capture_t *cap) {
+    return cap && atomic_load(&cap->active);
+}
+
 int tr_capture_start(tr_capture_t *cap) {
     if (!cap || cap->started) {
         return -1;

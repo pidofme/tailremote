@@ -185,9 +185,8 @@ static void on_rtc_disconnected(void *userdata) {
     }
     pthread_mutex_unlock(&s->media_mu);
     if (atomic_load(&s->tearing_down)) return;
-    tr_input_t *in = s->input ? s->input : (s->host ? s->host->input : NULL);
-    if (in) {
-        tr_input_release_all(in);
+    if (s->input) {
+        tr_input_release_all(s->input);
     }
     pthread_mutex_lock(&s->host->mu);
     tr_host_refresh_idle_inhibit_locked(s->host);
@@ -230,10 +229,10 @@ static void on_rtc_datachannel_open(void *userdata, const char *label) {
 }
 
 void tr_host_media_on_datachannel_message(tr_session_t *s, const uint8_t *data, size_t len) {
-    if (!s || !data || len == 0) return;
+    if (!s || !data || len == 0 || atomic_load(&s->tearing_down)) return;
 
     uint8_t op = data[0];
-    tr_input_t *in = s->input ? s->input : (s->host ? s->host->input : NULL);
+    tr_input_t *in = s->input;
 
     if (op == 0x01 && len == 10 && in) {
         uint32_t seq = read_le32(data + 6);

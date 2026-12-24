@@ -258,16 +258,7 @@ void tr_host_handle_offer(tr_host_t *host, tailhttp_conn_t *conn, const tailhttp
     }
 
     /* Verify display exists */
-    tr_display_t displays[TR_MAX_DISPLAYS];
-    int dcount = tr_capture_list_displays(displays, TR_MAX_DISPLAYS);
-    bool disp_found = false;
-    for (int i = 0; i < dcount; ++i) {
-        if (strcmp(displays[i].id, display_id) == 0) {
-            disp_found = true;
-            break;
-        }
-    }
-    if (!disp_found) {
+    if (!tr_capture_has_display(display_id)) {
         release_pending_offer(host, offer_id);
         tr_json_free(body);
         tailhttp_send_error(conn, 404, "Display unavailable", NULL, false);

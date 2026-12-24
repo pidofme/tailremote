@@ -419,6 +419,16 @@ int tr_capture_list_displays(tr_display_t *out, int max_out) {
     return n;
 }
 
+bool tr_capture_has_display(const char *display_id) {
+    if (!display_id || !*display_id) return false;
+    tr_display_t displays[TR_MAX_OUTPUTS];
+    int count = tr_capture_list_displays(displays, TR_MAX_OUTPUTS);
+    for (int i = 0; i < count; ++i) {
+        if (strcmp(displays[i].id, display_id) == 0) return true;
+    }
+    return false;
+}
+
 int tr_capture_ensure_headless(int width, int height, int fps, float scale,
                                char *out_name, size_t out_cap, bool *out_created) {
     if (out_created) *out_created = false;

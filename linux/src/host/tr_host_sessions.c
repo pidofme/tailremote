@@ -312,6 +312,12 @@ void tr_host_handle_session_routes(tr_host_t *host, tailhttp_conn_t *conn,
             tailhttp_send_error(conn, 400, "Missing displayId", NULL, false);
             return;
         }
+        /* Check outside the host lock and before replacing the current stream. */
+        if (!tr_capture_has_display(disp_id)) {
+            tr_json_free(body);
+            tailhttp_send_error(conn, 404, "Display unavailable", NULL, false);
+            return;
+        }
         pthread_mutex_lock(&host->mu);
         tr_session_t *s = find_session_locked(host, sid, owner);
         if (!s) {
